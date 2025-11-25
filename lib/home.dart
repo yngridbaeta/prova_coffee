@@ -3,76 +3,61 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'firebase_options.dart';
 
-void home() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class Home extends StatefulWidget {
+  const Home({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: const TelaGet(),
-    );
-  }
+  State<Home> createState() => _HomeState();
 }
 
-class TelaGet extends StatefulWidget {
-  const TelaGet({super.key});
-
-  @override
-  State<TelaGet> createState() => _TelaGetState();
-}
-
-class _TelaGetState extends State<TelaGet> {
+class _HomeState extends State<Home> {
   String? cafe;
   bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
+    initFirebase();
+  }
+
+  // Inicializa Firebase e depois busca o café
+  Future<void> initFirebase() async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
     getCafe();
   }
 
-void getCafe() {
-  FirebaseFirestore.instance.collection('cafe').snapshots().listen(
-    (snapshot) {
-      if (snapshot.docs.isEmpty) {
-        print("Nenhum documento encontrado!");
+  void getCafe() {
+    FirebaseFirestore.instance.collection('cafe').snapshots().listen(
+      (snapshot) {
+        if (snapshot.docs.isEmpty) {
+          setState(() {
+            cafe = "Nenhum documento";
+            isLoading = false;
+          });
+          return;
+        }
+
+        var doc = snapshot.docs.first.data();
+
         setState(() {
-          cafe = "Nenhum documento";
+          cafe = doc['Nome'] ?? "Campo NOME ausente";
           isLoading = false;
         });
-        return;
-      }
 
-      var doc = snapshot.docs.first.data();
-
-      setState(() {
-        cafe = doc['Nome'] ?? "Campo NOME ausente";
-        isLoading = false;
-      });
-
-      print("Carregado: ${doc['Nome']}");
-    },
-    onError: (e) {
-      print("Erro Firestore: $e");
-      setState(() {
-        cafe = "Erro ao carregar";
-        isLoading = false;
-      });
-    },
-  );
-}
-
-
+        print("Carregado: ${doc['Nome']}");
+      },
+      onError: (e) {
+        print("Erro Firestore: $e");
+        setState(() {
+          cafe = "Erro ao carregar";
+          isLoading = false;
+        });
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
